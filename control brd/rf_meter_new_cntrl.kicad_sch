@@ -6232,6 +6232,12 @@
 		(uuid "45cafe58-fddc-4db3-ac7a-fc31ba2e180b")
 	)
 	(junction
+		(at 48.26 62.23)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4e1151b5-5edc-4c7f-ba24-5f1c91cd494a")
+	)
+	(junction
 		(at 116.9006 25.3882)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -6703,6 +6709,16 @@
 	)
 	(wire
 		(pts
+			(xy 64.77 69.85) (xy 26.67 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "04f1742d-4dec-4fbe-9645-0adbb4d6e2d2")
+	)
+	(wire
+		(pts
 			(xy 233.68 26.67) (xy 228.6 26.67)
 		)
 		(stroke
@@ -6780,16 +6796,6 @@
 			(type default)
 		)
 		(uuid "080e97a1-671a-48e0-a745-24b46ad38cf3")
-	)
-	(wire
-		(pts
-			(xy 64.77 69.85) (xy 64.77 71.12)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "082a4ddf-d20f-46ba-b6f6-8cd63bf1e962")
 	)
 	(wire
 		(pts
@@ -8003,7 +8009,7 @@
 	)
 	(wire
 		(pts
-			(xy 26.67 63.5) (xy 26.67 64.77)
+			(xy 26.67 63.5) (xy 26.67 69.85)
 		)
 		(stroke
 			(width 0)
@@ -9090,6 +9096,16 @@
 			(type default)
 		)
 		(uuid "b72f2f04-e6f1-48ed-9c72-ac3d85434232")
+	)
+	(wire
+		(pts
+			(xy 48.26 62.23) (xy 48.26 71.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b74269f8-1959-4586-ac9a-ae2c0b358037")
 	)
 	(wire
 		(pts
@@ -12856,7 +12872,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 64.77 71.12 0)
+		(at 48.26 71.12 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12864,7 +12880,7 @@
 		(dnp no)
 		(uuid "00000000-0000-0000-0000-000060d4e54d")
 		(property "Reference" "#PWR06"
-			(at 64.77 77.47 0)
+			(at 48.26 77.47 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12873,7 +12889,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 64.897 75.5142 0)
+			(at 48.387 75.5142 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12881,7 +12897,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 64.77 71.12 0)
+			(at 48.26 71.12 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12890,7 +12906,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 64.77 71.12 0)
+			(at 48.26 71.12 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12899,7 +12915,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 64.77 71.12 0)
+			(at 48.26 71.12 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12913,70 +12929,6 @@
 			(project "rf_meter_v5_cntrl"
 				(path "/24635a1d-c9c7-485e-9637-d898a68ff1a2"
 					(reference "#PWR06")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 26.67 64.77 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "00000000-0000-0000-0000-000060d591cd")
-		(property "Reference" "#PWR01"
-			(at 26.67 71.12 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 26.797 69.1642 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 26.67 64.77 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 26.67 64.77 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 26.67 64.77 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "2eb34514-5eb5-4788-b846-59c8f51a5f44")
-		)
-		(instances
-			(project "rf_meter_v5_cntrl"
-				(path "/24635a1d-c9c7-485e-9637-d898a68ff1a2"
-					(reference "#PWR01")
 					(unit 1)
 				)
 			)
