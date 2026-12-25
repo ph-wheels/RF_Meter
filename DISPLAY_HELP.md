@@ -16,6 +16,7 @@ Measure page
 Reading one channel, one range at a time.
 
 ┌──────────────────────────────────────────────┐
+
 │        0.1234  -7.42            ← Vac   dBm  │
 │        mV        dBm                          │
 │        AOR:0  DOR:0                           │
