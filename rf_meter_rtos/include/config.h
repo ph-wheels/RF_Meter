@@ -228,7 +228,14 @@
 // Battery volts = voltage at the pin x this. 2.0 = two equal resistors.
 // Calibrate it with a multimeter: ratio = real battery volts / pin volts.
 // The "[BATT]" serial line prints both the pin and battery millivolts.
-#define BATTERY_DIVIDER_RATIO        2.9f
+// The battery is a 2S pack (8.4 V full): the pin must stay below about 3.1 V
+// at 8.4 V (the ADC input limit), so the ratio must be at least 2.7. With
+// 3.75 (calibrated: 7.751 V pack read 2.065 V at the pin) the pin sees about
+// 2.24 V at 8.4 V (2.3 V would be 8.6 V).
+#define BATTERY_DIVIDER_RATIO        3.75f
+// Number of Li-ion cells in series. The percentage is worked out per cell
+// (pack voltage / cells), with the same cubic as for the single cell.
+#define BATTERY_CELLS                2
 // Milliseconds between readings. Each reading is the mean of 16 ADC samples
 // (the TFT/SPI traffic makes single reads noisy). A battery changes slowly,
 // so there is no reason to read it often.
@@ -236,13 +243,15 @@
 // Each new reading moves the displayed value 1/N of the way towards it, so
 // the percentage doesn't flicker. 1 = no smoothing.
 #define BATTERY_SMOOTHING            4
-// Below this the pin is assumed to have no battery on it (unconnected /
-// USB only): the icon shows "--" in a grey outline instead of a misleading 0 %.
-#define BATTERY_PRESENT_MIN_MV       2500
-// At or below EMPTY_MV the charge reads 0 %, at or above FULL_MV 100 %.
-// In between it follows the cubic from the earlier project.
-#define BATTERY_EMPTY_MV             3400
-#define BATTERY_FULL_MV              4200
+// Below this PACK voltage the pin is assumed to have no battery on it
+// (unconnected / USB only): the icon shows "--" in a grey outline instead of
+// a misleading 0 %.
+#define BATTERY_PRESENT_MIN_MV       5000
+// PACK voltages (2S). Below EMPTY_MV the charge reads 0 %, at or above
+// FULL_MV 100 %. In between it follows the cubic from the earlier project,
+// evaluated per cell: 6.8 V reads about 7 % (red), 8.4 V reads 100 %.
+#define BATTERY_EMPTY_MV             6800
+#define BATTERY_FULL_MV              8400
 // Colour steps (percent): green at/above YELLOW_PCT, then yellow, orange, red.
 #define BATTERY_YELLOW_PCT           70
 #define BATTERY_ORANGE_PCT           50

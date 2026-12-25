@@ -67,7 +67,7 @@ Paul (PE1FCB (ex))
 - **Zero (floor) correction** per channel and range, set from the display or over serial.
 - **A-B page:** automatically alternates between A and B, autoranges each separately and shows A, B and the difference in dB.
 - **Frequency correction:** one dB table for 200 to 1200 MHz, selectable on the display.
-- Battery indicator, noise bar, touch calibration, brightness control.
+- Battery indicator for the 2S pack (8.4 V = 100 %, 6.8 V shows about 7 % in red), noise bar, touch calibration, brightness control.
 
 ## Software layout
 
@@ -140,11 +140,3 @@ Current calibration: 50 MHz, bipolar, cubic fits, both channels flat to about ±
 - Noise is front-end dominated, so a higher gain than ×16 does not help.
 - Channel C is a placeholder (calibration copied from A) and has no measured calibration.
 - Redrawing the display takes about 0.5 s per frame; it is throttled to keep the ADC supplied.
-
-## Acknowledgements
-
-A completely redesigned firmware is now available. Early tests look promising, showing:
-Improved signal stability Cleaner code Solid task isolation between various hardware components and the menu system with parameter storage
-This was made possible largely thanks to Espressif's ESP32 FreeRTOS implementation (with help of Claude) — a real game-changer for the codebase.
-
-Have fun building!

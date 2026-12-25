@@ -1,58 +1,36 @@
 // =============================================================================
-//  main.cpp  –  FreeRTOS Rotary Encoder + ILI9341 320×480 SPI LCD + Touch
-//              + MAX11270 24-bit ADC
+//  main.cpp  –  Dual channel RF meter
+//              ESP32 + MAX11270 24-bit ADC + ILI9488 480x320 SPI LCD
+//              + XPT2046 touch + rotary encoder (FreeRTOS)
 // =============================================================================
 //
-//  Wiring
-//  ──────
-//  Rotary encoder (A/B Gray-code)    ESP32
-//    A (CLK) ────────────────────────► GPIO 33
-//    B (DT)  ────────────────────────► GPIO 34  *** input-only pin ***
-//    SW      ────────────────────────► GPIO 35  *** input-only pin ***
-//    GND  ──────────────────────────► GND
-//    VCC  ──────────────────────────► 3.3V
-//  Pull-ups for CLK/DT/SW are provided on-board (external), not via the
-//  ESP32's internal pull-ups — GPIO34/35 don't have internal pull resistors
-//  anyway, so this is required regardless.
+//  Pins (the values live in config.h and below; the TFT pins in TFT_eSPI's
+//  User_Setup.h - check them against your board)
+//  ──────────────────────────────────────────────────────────────────────
+//  Shared SPI bus (VSPI)  SCK GPIO18, MISO GPIO19, MOSI GPIO23
+//    TFT                  CS / DC / RST: see User_Setup.h
+//    XPT2046 touch        CS GPIO16 (TOUCH_CS_PIN), IRQ GPIO32 (TOUCH_IRQ_PIN)
+//    MAX11270 ADC         CSB GPIO5 (MAX11270_CS_PIN), RDYB GPIO4 (MAX11270_RDY_PIN)
+//  Rotary encoder         CLK GPIO34, DT GPIO33, SW GPIO35 (ENC_*)
+//  Battery voltage        GPIO27 through a divider (BATTERY_ADC_PIN)
+//  Optional 2nd UART      TX GPIO22, RX GPIO21 (SERIAL2_UART in config.h)
 //
-//  ILI9341 + XPT2046 module          ESP32 (VSPI shared bus)
-//    VCC  ──────────────────────────► 3.3V
-//    GND  ──────────────────────────► GND
-//    CS   ──────────────────────────► GPIO 15
-//    RST  ──────────────────────────► GPIO 25
-//    DC   ──────────────────────────► GPIO 2
-//    MOSI ──────────────────────────► GPIO 23
-//    SCK  ──────────────────────────► GPIO 18
-//    MISO ──────────────────────────► GPIO 19
-//    T_CS ──────────────────────────► GPIO 13
-//    T_IRQ──────────────────────────► GPIO 36
-//
-//  MAX11270 24-bit ADC               ESP32 (shares the VSPI bus above)
-//    VCC   ─────────────────────────► 3.3V
-//    GND   ─────────────────────────► GND
-//    DIN   (MOSI) ───────────────────► GPIO 23  (shared with TFT/touch)
-//    DOUT  (MISO) ───────────────────► GPIO 19  (shared with TFT/touch)
-//    SCLK  ─────────────────────────► GPIO 18  (shared with TFT/touch)
-//    CSB   ─────────────────────────► GPIO 5
-//    RDYB  ─────────────────────────► GPIO 4
-//
-//  NOTE — GPIO34 and GPIO35 are input-only pins with no internal pull
-//  resistors (shared with 36/39). CLK/DT/SW all rely on the on-board
-//  external pull-ups mentioned above. GPIO25 is a normal fully capable
-//  digital pin and needs no special handling as TFT RST.
-//
-//  ENC_SW and TFT_RST are defined outside this file (config.h and your
-//  TFT_eSPI User_Setup.h respectively) — update those definitions to
-//  GPIO 35 and GPIO 25 to match this wiring.
+//  GPIO34/35/36/39 are input-only and have no internal pull resistors, so the
+//  encoder lines rely on the external pull-ups on the board.
 //
 //  FreeRTOS tasks
 //  ──────────────
-//   encoder_task   Core1 P6  — polls ISR delta, updates g_state
-//   touch_task     Core0 P3  — reads XPT2046, maps taps to g_state actions
-//   ui_task        Core0 P4  — renders display when g_state changes
+//   encoder_task   Core1 P6  — polls ISR delta, updates g_state, switches pages
+//   touch_task     Core0 P3  — reads XPT2046, maps taps to buttons
+//   ui_task        Core0 P4  — renders the current page when it changes
 //   heartbeat      Core0 P1  — blinks LED, logs heap
-//   max11270 task  Core? P3  — internal reader task, created by max11270_init()
-//   adc_consumer   Core1 P2  — drains ADC sample queue (was "app_task")
+//   battery        Core0 P1  — battery voltage
+//   max11270 task  any   P3  — reader task created by max11270_init(): reads
+//                              the ADC when RDYB falls, queues the sample
+//   adc_consumer   Core1 P2  — settle hold, noise window, auto range, A-B
+//                              alternation, Zero data
+//
+//  Pages: Measure (ADC), A-B, Info, Settings (Bargraph is switched off).
 //
 // =============================================================================
 
@@ -110,8 +88,8 @@ static bool use_sprite   = false;
 //  add an explicit shared mutex around all three peripherals' transfers.
 // =============================================================================
 // #define ENABLE_CAL_INFO        // show chip calibration data on startup (for debug only, not needed in production)
-#define MAX11270_CS_PIN    5   // *** see pin conflict warning at top of file ***
-#define MAX11270_RDY_PIN   4   // *** see pin conflict warning at top of file ***
+#define MAX11270_CS_PIN    5
+#define MAX11270_RDY_PIN   4
 // MOSI = GPIO23, SCK = GPIO18, MISO = GPIO19 — same physical bus as the
 // display/touch wiring above; no separate SPI.begin() pins needed for these,
 // just the shared SPI.begin(18, 19, 23, -1) call made once in setup().
@@ -212,18 +190,20 @@ struct BatteryStatus {
 // costs the draw code nothing extra.
 static BatteryStatus g_battery = { 0, 0, false };
 
-// Battery millivolts -> percent. The cubic is the one from the earlier
-// project (fitted to that cell). Notes on its behaviour:
-//  - it reads about 7 % at 3.4 V, so there is a step down to 0 % below
-//    BATTERY_EMPTY_MV, as in the original;
-//  - it peaks at about 4.205 V and turns DOWN above that, so anything at or
-//    above BATTERY_FULL_MV is pinned to 100 % instead of being evaluated;
+// Battery PACK millivolts -> percent. The cubic is the one from the earlier
+// project (fitted to a single cell), so it is evaluated on the voltage per
+// cell (pack / BATTERY_CELLS). Notes on its behaviour:
+//  - it reads about 7 % at 3.4 V per cell (6.8 V for the 2S pack), so there
+//    is a step down to 0 % below BATTERY_EMPTY_MV, as in the original;
+//  - it peaks at about 4.205 V per cell and turns DOWN above that, so
+//    anything at or above BATTERY_FULL_MV is pinned to 100 % instead of
+//    being evaluated;
 //  - the result is clamped to 0..100 (the original did not clamp).
 static uint8_t battery_percent_from_mv(int32_t mv)
 {
     if (mv < BATTERY_EMPTY_MV) return 0;
     if (mv >= BATTERY_FULL_MV) return 100;
-    const double v   = mv / 1000.0;
+    const double v   = mv / 1000.0 / BATTERY_CELLS; // volts per cell
     double       chg = -96.63 * v * v * v + 999.34 * v * v - 3278.71 * v + 3400.59;
     if (chg < 0.0)   chg = 0.0;
     if (chg > 100.0) chg = 100.0;
@@ -2435,7 +2415,7 @@ void setup()
 #endif
     Serial.begin(115200);
     delay(300);
-    Serial.printf("\n=== Rotary + ILI9341 + Touch + MAX11270 FreeRTOS Demo ===\n");
+    Serial.printf("\n=== Dual channel RF meter ===\n");
     Serial.printf("Free heap at boot: %lu B\n", (unsigned long)esp_get_free_heap_size());
 
     // TEMPORARY DIAGNOSTIC - wipes the ENTIRE NVS partition (every
